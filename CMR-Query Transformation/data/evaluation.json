@@ -1,0 +1,7 @@
+[
+  {"question": "my net is crawling since evening", "expected": ["network#mobile-data-speed-reduced"]},
+  {"question": "talk time vanished overnight", "expected": ["prepaid#prepaid-balance-deducted"]},
+  {"question": "can I keep my number if I switch to you", "expected": ["sim#mobile-number-portability"]},
+  {"question": "using my phone abroad", "expected": ["network#international-roaming-activation"]},
+  {"question": "I need a new sim and my net is crawling", "expected": ["sim#sim-replacement", "network#mobile-data-speed-reduced"]}
+]

@@ -1,0 +1,23 @@
+[
+  {
+    "merchant": "Sahyadri Books",
+    "identity": {"registered_name": "Sahyadri Books LLP", "bank_account_name": "Sahyadri Books LLP"},
+    "financial": {"chargeback_rate_pct": 0.2, "months_trading": 64},
+    "website": {"refund_policy": true, "sells": "Books and stationery"},
+    "operations": {"delivery_days": 5}
+  },
+  {
+    "merchant": "QuickGadget Deals",
+    "identity": {"registered_name": "QG Trading", "bank_account_name": "R Sharma"},
+    "financial": {"chargeback_rate_pct": 2.6, "months_trading": 4},
+    "website": {"refund_policy": false, "sells": "Phones at 70 percent off"},
+    "operations": {"delivery_days": 35}
+  },
+  {
+    "merchant": "Konkan Travels",
+    "identity": {"registered_name": "Konkan Travels Pvt Ltd", "bank_account_name": "Konkan Travels Pvt Ltd"},
+    "financial": {"chargeback_rate_pct": 0.6, "months_trading": 9},
+    "website": {"refund_policy": false, "sells": "Holiday packages"},
+    "operations": {"delivery_days": 30}
+  }
+]

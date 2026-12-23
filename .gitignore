@@ -221,3 +221,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Added for this project
+*.py[cod]
+.venv/
+*.db
+.DS_Store
+.idea/
+.vscode/

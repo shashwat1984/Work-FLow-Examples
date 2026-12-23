@@ -1,0 +1,16 @@
+{
+  "tickets": [
+    "Customers near SITE-204 have no mobile data since 14:05",
+    "SITE-311 is completely down since 03:40"
+  ],
+  "check_alarms": {
+    "SITE-204": "Radio healthy. Backhaul LINK-88 DOWN since 14:04",
+    "SITE-311": "Site unreachable, no telemetry since 03:40"
+  },
+  "check_power": {
+    "SITE-204": "Mains OK, battery 100%",
+    "SITE-311": "Mains failed 01:10, battery empty at 03:39"
+  },
+  "check_link": {"LINK-88": "Port down at the hub end, optical level normal"},
+  "recent_changes": {"LINK-88": "CHG-5521 at 14:03: hub port profile updated"}
+}

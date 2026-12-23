@@ -1,0 +1,16 @@
+{
+  "objective": "Move all postpaid customers to the new billing platform by June 2027",
+  "organisation": {
+    "name": "programme_director", "role": "Programme Director",
+    "children": [
+      {"name": "technology_lead", "role": "Technology Lead", "children": [
+        {"name": "data_migration", "role": "Data Migration Specialist"},
+        {"name": "integration", "role": "Integration Specialist"}]},
+      {"name": "operations_lead", "role": "Operations Lead", "children": [
+        {"name": "contact_centre", "role": "Contact Centre Specialist"},
+        {"name": "bill_operations", "role": "Bill Operations Specialist"}]},
+      {"name": "change_lead", "role": "Change Lead", "children": [
+        {"name": "communications", "role": "Communications Specialist"}]}
+    ]
+  }
+}

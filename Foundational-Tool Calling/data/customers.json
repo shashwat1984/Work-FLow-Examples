@@ -1,0 +1,22 @@
+{
+  "C100": {
+    "cards": {
+      "4417": {
+        "product": "Travel Platinum",
+        "status": "active",
+        "outstanding_inr": 18250.5,
+        "due_date": "2027-01-05",
+        "transactions": [
+          {"date": "2026-12-14", "merchant": "IndiRail", "amount_inr": 2140},
+          {"date": "2026-12-16", "merchant": "Chai Corner", "amount_inr": 180},
+          {"date": "2026-12-18", "merchant": "HomeKart Online", "amount_inr": 7499}
+        ]
+      }
+    }
+  },
+  "C200": {
+    "cards": {
+      "9023": {"product": "Everyday Gold", "status": "active", "outstanding_inr": 910, "due_date": "2027-01-11", "transactions": []}
+    }
+  }
+}

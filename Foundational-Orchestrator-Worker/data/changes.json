@@ -1,0 +1,10 @@
+[
+  {
+    "title": "Tokenise saved cards at checkout",
+    "description": "Replace the stored card number with a network token through the gateway API, so checkout no longer handles real card data."
+  },
+  {
+    "title": "Reword the payment-success SMS",
+    "description": "Shorten the SMS text sent after a successful payment."
+  }
+]

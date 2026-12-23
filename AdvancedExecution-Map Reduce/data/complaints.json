@@ -1,0 +1,18 @@
+[
+  {"id": "K01", "text": "I was charged a late fee although I paid on time"},
+  {"id": "K02", "text": "The annual fee was waived but it is on my bill again"},
+  {"id": "K03", "text": "Charged twice for the same EMI"},
+  {"id": "K04", "text": "The app logs me out and login fails"},
+  {"id": "K05", "text": "App crash after the update, again"},
+  {"id": "K06", "text": "I have been waiting for my card for three weeks"},
+  {"id": "K07", "text": "My new card has not arrived after four weeks"},
+  {"id": "K08", "text": "I explained my problem to four agents"},
+  {"id": "K09", "text": "Billed for insurance I never asked for, fee refused again"},
+  {"id": "K10", "text": "Wrong interest on my bill"},
+  {"id": "K11", "text": "Cannot login after changing my phone"},
+  {"id": "K12", "text": "The branch sent me back to the call centre again"},
+  {"id": "K13", "text": "Charged a fee for a cancelled card"},
+  {"id": "K14", "text": "Card delivered to the wrong address after two weeks"},
+  {"id": "K15", "text": "Fee charged twice in one month"},
+  {"id": "K16", "text": "I would like a card with a better design"}
+]

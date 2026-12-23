@@ -1,0 +1,8 @@
+[
+  {"id": "CLI-1", "requested_limit_inr": 350000, "current_limit_inr": 150000, "monthly_income_inr": 100000,
+   "income_proof_verified": true, "missed_payments_12m": 0, "utilisation_pct": 62},
+  {"id": "CLI-2", "requested_limit_inr": 500000, "current_limit_inr": 100000, "monthly_income_inr": 90000,
+   "income_proof_verified": false, "missed_payments_12m": 0, "utilisation_pct": 40},
+  {"id": "CLI-3", "requested_limit_inr": 300000, "current_limit_inr": 120000, "monthly_income_inr": 80000,
+   "income_proof_verified": true, "missed_payments_12m": 3, "utilisation_pct": 95}
+]
