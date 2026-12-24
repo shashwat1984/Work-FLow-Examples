@@ -27,6 +27,28 @@ Save answers and reuse them when a new question means the same thing.
 - Facts change by the minute.
 - Questions are rarely repeated: you pay for the check and gain nothing.
 
+## The theory
+
+**Caching by meaning.** An ordinary cache needs exactly the same question. People rarely type the same sentence twice, so it almost never helps. A semantic cache compares meanings through embeddings, so 'price of the 799 plan' can reuse the answer to 'what does the 799 plan cost'.
+
+**The threshold is a risk decision.** Similarity is a number, and you choose where 'the same' begins. A low threshold gives more hits and more wrong answers. A high one is safer and saves less. A miss costs one model call. A wrong hit gives a customer false information. So choose a careful value and measure it.
+
+**Similar is not equal.** 'The 799 plan' and 'the 999 plan' differ in one token and are close in any embedding, but their answers differ. Similarity cannot be trusted with such details, so the code compares numbers and plan names exactly.
+
+**Keeping a cache honest.** Saved answers become outdated. Three protections are used: an expiry time, a scope that includes the version of the knowledge, and no caching at all for personal questions.
+
+**Cost and time.** Calls: none on a hit and one on a miss. The saving depends on how often questions repeat, so measure that first.
+
+**Compared with its neighbours.** Claude's prompt caching reuses the processed prompt and still writes a new answer. The two can be used together.
+
+| Term | Meaning |
+|---|---|
+| Hit / miss | The answer was found in the cache, or it was not. |
+| Cosine similarity | How closely two vectors point in the same direction. 1 means the same. |
+| TTL | Time to live: how long an entry may be used. |
+| Scope | The conditions under which an answer may be shared. |
+| Cache invalidation | Removing answers that are no longer right. |
+
 ## Case study
 
 **In one line:** 'Price of the 799 plan?' reuses the answer to 'What is the cost of the 799 plan?'
@@ -46,6 +68,8 @@ Common mistakes to avoid:
 - Confusing it with Claude's prompt caching, which reuses the processed prompt and not the answer.
 
 ## Run it
+
+The [PDF](Semantic-Caching.pdf) explains the code line by line.
 
 First do the one-time setup in the [main README](../README.md#quick-start). Then, from this directory:
 
@@ -101,5 +125,18 @@ Model calls: 4
 
 Offline replies come from `semantic_caching/offline.py`. They prove the control flow, not the quality of the
 model. Claude's wording and sometimes its path will differ in live mode.
+
+What happens in this run:
+
+1. The first question about the 799 plan is a miss, because the cache is empty. The answer is saved.
+2. 'Price of Infinity 799 plan?' is a hit. 'Price' and 'cost' are listed as synonyms.
+3. The question about the 999 plan scores 0.75. That is below the threshold, and the number check would refuse it as well.
+4. 'How much is my bill' skips the cache, because the answer belongs to one person.
+5. Three of the seven questions were served without a model call.
+
+## Try it yourself
+
+- Lower the threshold to 0.5 in cache.py and run again. Which protection still stops the 999 mistake?
+- Add the question 'Is roaming free on the family plan?'. Which words count as key details?
 
 All people, companies, amounts and policies here are fictional.

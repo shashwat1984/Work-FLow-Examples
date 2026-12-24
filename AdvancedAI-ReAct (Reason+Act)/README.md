@@ -27,6 +27,25 @@ The model gives a short reason, takes one action, observes the result, and repea
 - One lookup is enough: use Tool Calling.
 - Actions change real systems and there is no approval step.
 
+## The theory
+
+**Reasoning and acting together.** Reasoning alone can drift away from the facts. Acting alone can wander without a plan. ReAct alternates them: a short reason chooses the action, and the observation corrects the next reason. The ReAct paper reported gains over its baselines on several tasks, and behaviour that people find easier to interpret.
+
+**This is an agent.** Nobody wrote down the path. The model picks each step from what it has seen so far, so two similar tickets can take different routes. That flexibility is the benefit, and it is also why the loop needs limits.
+
+**The trail as working memory.** The model remembers nothing between calls. Everything it knows is in the trail that is sent each time. The trail is also the explanation: an engineer can read why each check was made. It is a short summary written for people, and not a complete record of the model's internal processing.
+
+**Cost and time.** Calls: one per step. The prompt grows with the trail, so later steps cost more than early ones.
+
+**Compared with its neighbours.** With known steps, use Prompt Chaining. Tool Calling lets the API manage the turns and does not ask for written reasons.
+
+| Term | Meaning |
+|---|---|
+| Trajectory (trail) | The list of reasons, actions and observations so far. |
+| Observation | What the tool returned. The next reason builds on it. |
+| Grounding | Tying a conclusion to evidence that was really observed. |
+| Step limit | The maximum number of turns before the agent must stop. |
+
 ## Case study
 
 **In one line:** A network agent checks alarms, then a link, then recent changes, and finds the cause of an outage.
@@ -46,6 +65,8 @@ Common mistakes to avoid:
 - Having no protection against going round in circles.
 
 ## Run it
+
+The [PDF](ReAct-Reason-Act.pdf) explains the code line by line.
 
 First do the one-time setup in the [main README](../README.md#quick-start). Then, from this directory:
 
@@ -105,5 +126,17 @@ Model calls: 7
 
 Offline replies come from `react_agent/offline.py`. They prove the control flow, not the quality of the
 model. Claude's wording and sometimes its path will differ in live mode.
+
+What happens in this run:
+
+1. SITE-204: the alarms show that the site is healthy but LINK-88 is down. The agent moves to the link.
+2. The link failed suddenly, so the agent looks for recent changes and finds CHG-5521, made one minute earlier.
+3. SITE-311: the alarms show no contact at all. This time the agent checks power and finds an empty battery.
+4. Both runs use the same code. Only the observations are different.
+
+## Try it yourself
+
+- Remove the LINK-88 entry from recent_changes in data/network.json. What does the agent conclude, and should it?
+- Add a tool called check_weather. Which three files must change?
 
 All people, companies, amounts and policies here are fictional.

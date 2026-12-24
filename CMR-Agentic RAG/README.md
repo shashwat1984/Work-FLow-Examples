@@ -27,6 +27,27 @@ The model decides where to search, judges what it found, and searches again unti
 - You need an instant reply.
 - The sources cannot be described clearly enough to choose between them.
 
+## The theory
+
+**When one search is not enough.** 'Do I get free lounge access?' depends on the card, the rule for that card and last quarter's spend. You cannot search for the rule before you know the card. Such questions are called multi-hop: each answer opens the next question.
+
+**Search as a decision.** In plain RAG, code always searches once. Here the model decides whether to search, where and for what. It is an agent whose only tools are searches.
+
+**Grading.** Search returns the closest passages, and the closest are not always useful. The rule for Gold cards looks very similar to the rule for Platinum cards. A cheap grading step removes such look-alikes before they can mislead the answer.
+
+**Knowing when to stop.** There are four endings: answered, gave up, budget reached, or a failed source check. Naming each ending makes the system measurable. If 'budget reached' grows, something has changed.
+
+**Cost and time.** Calls: for each search one decision and usually one grading, plus a last decision and the answer. Three searches cost eight calls.
+
+**Compared with its neighbours.** Plain RAG for simple questions. ReAct for general tools. A router can send easy questions to RAG and hard ones here.
+
+| Term | Meaning |
+|---|---|
+| Multi-hop question | A question that needs facts from more than one search. |
+| Source selection | Choosing which system to ask. |
+| Evidence store | The facts kept so far, each with its ID. |
+| Search budget | The maximum number of searches for one question. |
+
 ## Case study
 
 **In one line:** 'Can I use the lounge for free?' needs the customer's card, the lounge rule and last quarter's spend.
@@ -46,6 +67,8 @@ Common mistakes to avoid:
 - Using it for simple questions that one search answers.
 
 ## Run it
+
+The [PDF](Agentic-RAG.pdf) explains the code line by line.
 
 First do the one-time setup in the [main README](../README.md#quick-start). Then, from this directory:
 
@@ -99,5 +122,17 @@ Model calls: 18
 
 Offline replies come from `agentic_rag/offline.py`. They prove the control flow, not the quality of the
 model. Claude's wording and sometimes its path will differ in live mode.
+
+What happens in this run:
+
+1. Search 1 reads the customer's card type: Travel Platinum.
+2. Search 2 uses those words to find the lounge rule: INR 75,000 of spend in the last quarter. The Gold rule is found too, and grading drops it.
+3. Search 3 reads the spend. C100 spent INR 42,000, so the answer is no. C300 spent INR 88,000, so the answer is yes.
+4. 'Which stocks should I buy?' finds nothing useful, and the agent gives up honestly.
+
+## Try it yourself
+
+- Set max_searches to 2. What does the customer see, and is the message helpful?
+- Add a third source, for example branch opening hours. Which description will the model read to choose it?
 
 All people, companies, amounts and policies here are fictional.

@@ -27,6 +27,27 @@ The model chooses which of your functions to call. Your code runs them and retur
 - The same function is needed every time: just call it from code.
 - An action is dangerous and nobody can confirm or undo it.
 
+## The theory
+
+**The model asks, your code acts.** A language model only produces text. It cannot read a database or block a card. With tool calling, it produces a structured request: a tool name and inputs. Your program decides whether to run it and sends back the result. The model never touches your systems directly.
+
+**The loop.** One question may need several tools. The program repeats: send the conversation, receive a request, run it, add the result, send again. The loop ends when the model answers in plain text. The API keeps no memory between calls, so the whole conversation is sent each time.
+
+**Least privilege.** Give the model the smallest power that does the job. The strongest protection is to make a wrong request impossible to express. No tool here has a customer ID input, so no clever message can make the model ask for another customer's data.
+
+**Reading and changing are different.** A wrong read wastes a second. A wrong change blocks somebody's card. Actions with effects need a confirmation that comes from outside the conversation.
+
+**Cost and time.** Calls: one per turn of the loop, usually two or three. Each turn sends the whole conversation again.
+
+**Compared with its neighbours.** ReAct also acts step by step, but writes down a reason for each step. RAG is a search that always runs first.
+
+| Term | Meaning |
+|---|---|
+| Tool definition | Name, description and input schema, sent to the model with each request. |
+| tool_use / tool_result | The two message parts that carry a request and its answer. An ID connects them. |
+| Session | What your app knows about the signed-in user. The model does not control it. |
+| Idempotent | Safe to repeat: doing it twice has the same effect as once. |
+
 ## Case study
 
 **In one line:** A card assistant looks up a balance or blocks a lost card through the bank's own functions.
@@ -46,6 +67,8 @@ Common mistakes to avoid:
 - Having no limit on the number of turns.
 
 ## Run it
+
+The [PDF](Tool-Calling.pdf) explains the code line by line.
 
 First do the one-time setup in the [main README](../README.md#quick-start). Then, from this directory:
 
@@ -108,5 +131,17 @@ Model calls: 15
 
 Offline replies come from `tool_calling/offline.py`. They prove the control flow, not the quality of the
 model. Claude's wording and sometimes its path will differ in live mode.
+
+What happens in this run:
+
+1. 'How much do I owe?': the model lists the cards, then asks for the balance. The amount comes from the data, not from the model.
+2. 'Balance on card 9023': that card exists but belongs to another customer. The tool reports an error and reveals nothing.
+3. 'I lost my card, block it': the tool answers confirmation_required, and the card stays active.
+4. The same request with a confirmation from the app blocks the card.
+
+## Try it yourself
+
+- Add a tool that returns reward points. You need data, a function and one registry.add line.
+- Find the test that proves no tool accepts a customer ID. Add such an input and watch the test fail.
 
 All people, companies, amounts and policies here are fictional.

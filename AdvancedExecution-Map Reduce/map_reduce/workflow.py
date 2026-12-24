@@ -48,6 +48,8 @@ class Report(BaseModel):
 class ComplaintAnalysis:
     def __init__(self, llm: LLMClient, workers: int = 8, batch_size: int = 5, map_attempts: int = 2,
                  checkpoint: Path | None = None) -> None:
+        if batch_size < 2:
+            raise ValueError("batch_size must be at least 2, or reducing never gets shorter")
         self.llm, self.workers, self.batch_size = llm, workers, batch_size
         self.map_attempts, self.checkpoint = map_attempts, checkpoint
         self._done: dict[str, dict] = {}

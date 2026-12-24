@@ -31,7 +31,7 @@ class FaultDiagnoser:
                 task="decide", tier="deep", schema=Decision, system=self.system,
                 user=xml("ticket", ticket) + "\n" + xml("trail", [s.model_dump() for s in steps]))
             if decision.action == "finish":
-                if steps:
+                if any(s.action != "finish" for s in steps):  # a refused finish is not evidence
                     return Diagnosis(ticket=ticket, root_cause=decision.target, steps=steps,
                                      stop_reason="finished")
                 # Refuse an answer that is not backed by any observation.

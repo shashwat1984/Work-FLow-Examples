@@ -27,6 +27,25 @@ One model studies the request, decides the subtasks, gives them to workers and c
 - The task is small enough for one call.
 - You need the exact same process each time for audit reasons.
 
+## The theory
+
+**Planning at run time.** In a chain or a parallel workflow, you decide the steps while writing the code. Here the model decides them after reading the request. The structure (plan, work, combine) is fixed, but its content is not. This is the first pattern in the guide where the model shapes the workflow.
+
+**A plan is a proposal.** A model can propose too many subtasks, repeat one or name a worker that does not exist. The schema blocks unknown workers, and code handles repeats and size. The model has freedom only inside limits that you set.
+
+**Self-contained instructions.** Workers cannot see each other or the plan. An instruction such as 'continue with the second part' means nothing to them. Each instruction must carry its own context, like a ticket written for a colleague who missed the meeting.
+
+**Cost and time.** Calls: one plan, one per subtask and one synthesis. The number changes with every request, so set a maximum.
+
+**Compared with its neighbours.** With fixed subtasks, use Parallelization. With several levels of managers, use Hierarchical Agents.
+
+| Term | Meaning |
+|---|---|
+| Orchestrator | The call that plans and hands out the work. |
+| Worker | A call with one narrow role and one task. |
+| Synthesis | Combining the workers' results into one answer. |
+| Subtask | One item of the plan: who does it, and what to do. |
+
 ## Case study
 
 **In one line:** A lead architect agent decides which specialists must assess a change to a payments platform.
@@ -46,6 +65,8 @@ Common mistakes to avoid:
 - Using a strong model for every worker when only the planner needs it.
 
 ## Run it
+
+The [PDF](Orchestrator-Worker.pdf) explains the code line by line.
 
 First do the one-time setup in the [main README](../README.md#quick-start). Then, from this directory:
 
@@ -97,5 +118,17 @@ Model calls: 10
 
 Offline replies come from `orchestrator_worker/offline.py`. They prove the control flow, not the quality of the
 model. Claude's wording and sometimes its path will differ in live mode.
+
+What happens in this run:
+
+1. 'Tokenise saved cards' touches security, integration, customers and compliance, so testing is added and five workers run.
+2. Integration reports a blocker: the gateway API must be upgraded first. The summary starts with it.
+3. Effort is 8 + 12 + 2 + 4 + 6 = 32 days, added by code.
+4. 'Reword the payment-success SMS' needs one worker. The same program did a fifth of the work.
+
+## Try it yourself
+
+- Add a third change to data/changes.json and predict the plan before you run it.
+- Set max_subtasks to 2. What is lost, and does the result tell the reader?
 
 All people, companies, amounts and policies here are fictional.

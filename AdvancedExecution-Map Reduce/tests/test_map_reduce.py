@@ -45,3 +45,8 @@ def test_total_failure_is_an_error():
         raise LLMError("down")
     with pytest.raises(LLMError, match="Every map call failed"):
         ComplaintAnalysis(OfflineClient({**HANDLERS, "map": broken})).run(COMPLAINTS)
+
+
+def test_batch_size_of_one_is_refused():
+    with pytest.raises(ValueError, match="at least 2"):
+        ComplaintAnalysis(OfflineClient(HANDLERS), batch_size=1)

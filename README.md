@@ -2,7 +2,7 @@
 
 18 agentic AI workflows, each as a small, tested Python program built around a banking or telecom case study.
 
-**[Read the full guide (PDF)](docs/Agentic-AI-Workflow-Patterns-Guide.pdf)**: every workflow explained, with the complete comparison table.
+**[Read the full guide (PDF)](docs/Agentic-AI-Workflow-Patterns-Guide.pdf)**: the theory behind every workflow, the code explained line by line, and the complete comparison table.
 
 ## Quick start
 

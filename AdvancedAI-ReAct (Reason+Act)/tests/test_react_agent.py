@@ -31,7 +31,7 @@ def test_repeated_action_stops_the_loop(data):
 
 def test_no_conclusion_without_evidence(data):
     guess = {"rationale": "r", "action": "finish", "target": "Probably the weather"}
-    agent = FaultDiagnoser(OfflineClient({"decide": lambda r: guess}), NetworkTools(data), max_steps=1)
+    agent = FaultDiagnoser(OfflineClient({"decide": lambda r: guess}), NetworkTools(data), max_steps=3)
     assert agent.run("t").root_cause is None
 
 

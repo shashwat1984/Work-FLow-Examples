@@ -27,6 +27,25 @@ Run independent model calls at the same time, then join the results with code.
 - You have a tight limit on API calls or budget.
 - There is no clear rule for combining answers that disagree.
 
+## The theory
+
+**Two different reasons to go parallel.** Sectioning splits different work between calls to save time and give each part full attention. Voting repeats the same judgement to make it more reliable. This example uses both, one after the other.
+
+**Why voting helps.** If assessors make different mistakes, a majority is right more often than one assessor. The self-consistency paper showed this for reasoning tasks by sampling several answers and keeping the most common one. The condition is important: if all assessors share the same blind spot, voting only repeats it. That is why the three voters here have different viewpoints.
+
+**Threads and waiting.** A model call spends nearly all its time waiting for the network. While one thread waits, Python can start another, so threads work well here. The slowest call sets the total time. This rule changes for heavy calculation, where threads do not help Python much.
+
+**Cost and time.** Calls: seven per merchant (four reviews and three votes). Time: about two calls long, because each group runs together.
+
+**Compared with its neighbours.** Map Reduce is the same idea for many documents. Orchestrator-Worker also runs workers in parallel, but a model chooses them.
+
+| Term | Meaning |
+|---|---|
+| Sectioning | Different parts of one job, done at the same time. |
+| Voting | The same question, answered several times, then counted. |
+| Thread pool | A fixed number of workers that take jobs from a queue. |
+| Future | A placeholder for a result that is not ready yet. |
+
 ## Case study
 
 **In one line:** Four reviewers check a new merchant's identity, finances, website and delivery at the same time.
@@ -46,6 +65,8 @@ Common mistakes to avoid:
 - Forgetting that parallel work saves time, not money: the number of calls is the same.
 
 ## Run it
+
+The [PDF](Parallelization.pdf) explains the code line by line.
 
 First do the one-time setup in the [main README](../README.md#quick-start). Then, from this directory:
 
@@ -109,5 +130,17 @@ Model calls: 21
 
 Offline replies come from `parallelization/offline.py`. They prove the control flow, not the quality of the
 model. Claude's wording and sometimes its path will differ in live mode.
+
+What happens in this run:
+
+1. Sahyadri Books: all four sections are low, all three votes are low, so it is approved.
+2. QuickGadget Deals: the names do not match and chargebacks are 2.6%. All votes are high, so decline is recommended.
+3. Konkan Travels: some medium findings. The three viewpoints disagree, so a person reviews it.
+4. The last line compares the added-up time of all calls with the real time. The difference is what parallel work saved.
+
+## Try it yourself
+
+- Run python main.py --workers 1 and compare the two times on the last line.
+- Add a fifth section, for example 'reputation'. You need a data field, a prompt and an offline handler.
 
 All people, companies, amounts and policies here are fictional.

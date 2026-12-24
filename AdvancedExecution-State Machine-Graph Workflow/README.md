@@ -27,6 +27,28 @@ Draw the process as steps and allowed moves. Progress is saved, so it can pause,
 - The path is truly open: use ReAct.
 - The task ends in one request and never waits.
 
+## The theory
+
+**States and transitions.** A state machine describes a process by where it can be and how it may move. Payment and order systems have worked this way for decades, because the question 'can this happen now?' always has a clear answer.
+
+**Where the model fits.** The model reads a statement or judges evidence inside a node. It does not choose the next node. Code reads the structured answer and applies the rule. You get the model's understanding of language and the predictability of a fixed process.
+
+**Durable execution.** The state is saved after every node. If the program stops, the next run loads the state and continues from the same place. The node that was interrupted runs again, so nodes that pay or send something must be safe to repeat.
+
+**Loops with a limit.** A graph can go back, which a chain cannot. Asking for better evidence is a loop. The state counts the requests, and after two the case goes to a person.
+
+**Cost and time.** Calls: only in nodes that use a model. This process of several weeks needs three.
+
+**Compared with its neighbours.** A chain is a graph with one straight line. ReAct is a graph where the model draws the edges. Libraries such as LangGraph offer the same ideas with more features.
+
+| Term | Meaning |
+|---|---|
+| Node | One step. It receives the state and returns changes to it. |
+| Edge | An allowed move from one node to another. |
+| Conditional edge | Several possible moves, with a function that chooses. |
+| Checkpoint | The saved state and the name of the next node. |
+| Interrupt | A planned pause for something from outside. |
+
 ## Case study
 
 **In one line:** A dispute moves through triage, evidence, assessment and chargeback over several weeks.
@@ -46,6 +68,8 @@ Common mistakes to avoid:
 - Making a step that pays or sends something unsafe to repeat after a crash.
 
 ## Run it
+
+The [PDF](State-Machine-Graph-Workflow.pdf) explains the code line by line.
 
 First do the one-time setup in the [main README](../README.md#quick-start). Then, from this directory:
 
@@ -98,5 +122,17 @@ Model calls: 3
 
 Offline replies come from `state_graph/offline.py`. They prove the control flow, not the quality of the
 model. Claude's wording and sometimes its path will differ in live mode.
+
+What happens in this run:
+
+1. The dispute opens. Triage says 'not received', evidence is requested, and the run pauses. The program could end here.
+2. Two days later a screenshot arrives. The run continues at the waiting node and does not repeat triage.
+3. The screenshot is weak evidence, so the graph loops back and asks again.
+4. The merchant's email settles it. The path shows every step, and a chargeback is raised.
+
+## Try it yourself
+
+- Run python main.py --diagram and paste the result into mermaid.live to see the graph.
+- Add a node that tells the customer the outcome before END. Which two lines change?
 
 All people, companies, amounts and policies here are fictional.

@@ -27,6 +27,27 @@ Classify the input once, then send it to the specialist prompt, model or team bu
 - The groups overlap so much that people also disagree about them.
 - Keywords or a form field already identify the group reliably.
 
+## The theory
+
+**Classification as a decision.** Routing turns an open question ('how should I answer this?') into a closed one ('which of these four groups is it?'). Models are much more dependable on closed questions. Once the group is known, you can use a prompt written only for that group.
+
+**Separation of concerns.** A single prompt for all cases becomes a list of exceptions. Improving the billing rules can then damage fraud handling. With routes, each prompt can be changed and tested alone.
+
+**Matching cost to difficulty.** Most traffic is usually simple. Sending it to a small model and keeping the large one for hard cases lowers cost without lowering quality where it matters. The FrugalGPT paper studies this idea of choosing between models of different price.
+
+**Uncertainty.** Every classifier makes mistakes. The important design question is what happens when it is not sure. The confidence here is the model's own estimate, so test it on labelled messages before you rely on the 0.6 threshold.
+
+**Cost and time.** Calls: one to classify and one to answer. Rules and fallbacks cost nothing.
+
+**Compared with its neighbours.** Parallelization runs all branches. Routing runs one. Orchestrator-Worker invents the branches at run time.
+
+| Term | Meaning |
+|---|---|
+| Classifier | A step that puts an input into one of a fixed set of groups. |
+| Threshold | The minimum confidence needed to act without a person. |
+| Fallback | The safe route used when nothing else fits or something breaks. |
+| Model tier | The size of model used: fast, balanced or deep. |
+
 ## Case study
 
 **In one line:** A telecom help desk sends bill questions, network faults and fraud reports to three different handlers.
@@ -46,6 +67,8 @@ Common mistakes to avoid:
 - Never measuring how often the classifier picks the wrong route.
 
 ## Run it
+
+The [PDF](Routing.pdf) explains the code line by line.
 
 First do the one-time setup in the [main README](../README.md#quick-start). Then, from this directory:
 
@@ -92,5 +115,17 @@ Model calls: 9
 
 Offline replies come from `routing/offline.py`. They prove the control flow, not the quality of the
 model. Claude's wording and sometimes its path will differ in live mode.
+
+What happens in this run:
+
+1. 'Charged twice on my last bill' matches billing words only, so confidence is high and the billing specialist answers.
+2. 'A payment of Rs 24,000 that I did not make' matches the fraud rule. The table shows decided by 'rule', and no model is called.
+3. 'My bill is wrong and the network is down' fits two groups. Confidence drops below 0.6 and a person takes it.
+4. 'hello??' fits nothing, so it also goes to a person.
+
+## Try it yourself
+
+- Run python main.py --message "I want to close my account". Is the route right? Add a route for it.
+- Change min_confidence to 0.4 and run the samples again. Which message changes its route, and is that better?
 
 All people, companies, amounts and policies here are fictional.

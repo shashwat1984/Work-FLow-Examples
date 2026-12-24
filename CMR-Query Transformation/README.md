@@ -27,6 +27,27 @@ Improve the question before searching, so that search can find what the user mea
 - Users type exact codes or product names.
 - The extra model call makes search too slow.
 
+## The theory
+
+**The vocabulary gap.** Customers write 'my net is crawling'. The help page says 'mobile data speed reduced'. They share no useful word, so keyword search fails although the page exists. The problem is not the index and not the answer. It is the question.
+
+**Four remedies.** Rewriting translates the question into official terms. Multi-query tries several wordings and raises the chance that one matches. Decomposition separates two topics that would pull the search in two directions. HyDE writes an imaginary answer, because an answer looks more like the target page than a question does.
+
+**HyDE and truth.** The HyDE text may be wrong, and that is acceptable, because it is used only to find real pages. The paper by Gao and colleagues makes this point and uses it with vector search. This example uses keyword search, so expect different results from those in the paper.
+
+**Measure it.** Recall is the share of the right passages that search found. Without a labelled set of questions you cannot know whether a change helped. Building that set is often the most valuable hour in a RAG project.
+
+**Cost and time.** Calls: one small call before each search. It adds a short delay to every question.
+
+**Compared with its neighbours.** It is a step that you add in front of RAG, not a replacement for it.
+
+| Term | Meaning |
+|---|---|
+| Recall at k | Of the passages that should be found, how many are in the top k. |
+| Query expansion | Adding words or versions to a query. |
+| Hypothetical document | An invented answer, used only as search text. |
+| Labelled set | Questions with the known right passages. |
+
 ## Case study
 
 **In one line:** 'Talk time vanished' becomes 'prepaid balance deducted', which is the title of the help page.
@@ -46,6 +67,8 @@ Common mistakes to avoid:
 - Showing the invented HyDE text to a user as if it were an answer.
 
 ## Run it
+
+The [PDF](Query-Transformation.pdf) explains the code line by line.
 
 First do the one-time setup in the [main README](../README.md#quick-start). Then, from this directory:
 
@@ -104,5 +127,17 @@ Model calls: 24
 
 Offline replies come from `query_transformation/offline.py`. They prove the control flow, not the quality of the
 model. Claude's wording and sometimes its path will differ in live mode.
+
+What happens in this run:
+
+1. The table shows the average recall of each strategy next to plain search.
+2. Plain search does badly, because the sample questions are full of slang.
+3. The offline rewrites come from a hand-made dictionary, so their perfect score is expected. It shows how to measure, not how well Claude does.
+4. The second part shows, for one question, which texts were searched and what each strategy found.
+
+## Try it yourself
+
+- Add three questions in your own words to data/evaluation.json and run it in live mode.
+- Remove the original question from the list of queries. Which test fails, and why does it matter?
 
 All people, companies, amounts and policies here are fictional.

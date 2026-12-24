@@ -27,6 +27,27 @@ Several equal specialists discuss a problem on a shared board and work toward ag
 - There is one correct answer that can be looked up.
 - Cost matters: three agents and three rounds make nine calls.
 
+## The theory
+
+**Why several agents.** One prompt that must protect the bank, please the customer and follow the law gives a bland average. Separate agents each argue one interest properly, and the disagreement becomes visible. The multi-agent debate paper found that letting models read and answer each other improved factual accuracy and reasoning on its tasks.
+
+**Shared board.** Agents do not call each other. They post to a common board and read it. Software engineers know this as the blackboard pattern. It keeps agents independent, and the board becomes the audit record.
+
+**Fair rounds.** In each round, all agents see the same board and answer at the same time. If they spoke in turn, the last speaker would have more information, and the order would affect the result.
+
+**Agreement is a rule, not a feeling.** Code decides when the discussion is over: all approve, and the limits are within 10% of each other. Without such a rule, agents can go on politely for ever or agree too soon.
+
+**Cost and time.** Calls: agents multiplied by rounds, so nine at most here. The board grows every round, and all agents read it.
+
+**Compared with its neighbours.** In Hierarchical Agents someone is in charge. Voting collects opinions once, with no discussion.
+
+| Term | Meaning |
+|---|---|
+| Blackboard | A shared space that all agents read from and write to. |
+| Round | One turn in which every agent speaks once. |
+| Consensus rule | The exact condition that counts as agreement. |
+| Veto | One agent's power to stop a decision that others support. |
+
 ## Case study
 
 **In one line:** Risk, customer value and compliance agents discuss a credit limit request until they agree or escalate.
@@ -46,6 +67,8 @@ Common mistakes to avoid:
 - Letting a majority vote override a legal requirement.
 
 ## Run it
+
+The [PDF](Multi-Agent-Collaboration.pdf) explains the code line by line.
 
 First do the one-time setup in the [main README](../README.md#quick-start). Then, from this directory:
 
@@ -110,5 +133,17 @@ Model calls: 18
 
 Offline replies come from `multi_agent/offline.py`. They prove the control flow, not the quality of the
 model. Claude's wording and sometimes its path will differ in live mode.
+
+What happens in this run:
+
+1. CLI-1: round 1 opens far apart, with risk at INR 250,000 and the customer agent at INR 350,000. In round 2 both move to INR 300,000, and they agree.
+2. CLI-2: income proof is missing. Compliance rejects in round 1, and the discussion ends.
+3. CLI-3: three missed payments. Risk refuses to move, the customer agent keeps its request, and after three rounds an officer decides.
+4. Each result includes the full board, so the officer can see how it was reached.
+
+## Try it yourself
+
+- Change tolerance to 0.5. Which application now ends sooner, and is that a better result?
+- Add a fourth agent for fraud. What should its veto rule be?
 
 All people, companies, amounts and policies here are fictional.

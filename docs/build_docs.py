@@ -12,10 +12,12 @@ import re
 import subprocess
 import sys
 import tempfile
+from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import quote
 from xml.sax.saxutils import escape
 
+from deep_dive import DEEP, FOUNDATIONS, PAPERS, PYTHON_FOR_JAVA, SHARED, Snippet
 from patterns import ADVANCED, CMR, EXECUTION, FOUNDATION, PATTERNS, Pattern
 from pypdf import PdfReader, PdfWriter
 from reportlab.lib.colors import HexColor, white
@@ -42,6 +44,7 @@ from reportlab.platypus import (
     Table,
     TableStyle,
 )
+from reportlab.platypus.tableofcontents import TableOfContents
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO_URL = "https://github.com/shashwat1984/Work-FLow-Examples"
@@ -103,13 +106,41 @@ def program_output(p: Pattern) -> str:
     return run.stdout.strip()
 
 
-def excerpt(p: Pattern) -> str:
-    file, start, count = p.excerpt
-    lines = (ROOT / p.folder / p.package / file).read_text(encoding="utf-8").splitlines()
-    first = next(i for i, line in enumerate(lines) if line.startswith(start))
-    chosen = lines[first : first + count]
-    indent = min(len(line) - len(line.lstrip()) for line in chosen if line.strip())
-    return "\n".join(line[indent:] for line in chosen).rstrip()
+@dataclass(frozen=True)
+class Listing:
+    """A function or class read from the real source, with its real line numbers."""
+
+    lines: list[tuple[int, str]]
+    notes: list[tuple[int, str, str]]  # line number, code on that line, explanation
+
+
+def read_listing(folder: Path, snippet: Snippet) -> Listing:
+    source = (folder / snippet.file).read_text(encoding="utf-8")
+    body, node = ast.parse(source).body, None
+    for name in snippet.target.split("."):
+        node = next(n for n in body if name in names_of(n))
+        body = getattr(node, "body", [])
+    first = min([node.lineno, *(d.lineno for d in getattr(node, "decorator_list", []))])
+    text = source.splitlines()[first - 1 : node.end_lineno]
+    indent = min(len(line) - len(line.lstrip()) for line in text if line.strip())
+    lines = [(first + i, line[indent:]) for i, line in enumerate(text)]
+    notes = []
+    for anchor, explanation in snippet.notes:
+        found = next(((n, line.strip()) for n, line in lines if anchor in line), None)
+        if found is None:
+            raise ValueError(f"{snippet.file} {snippet.target}: no line contains {anchor!r}")
+        notes.append((*found, explanation))
+    return Listing(lines, sorted(notes, key=lambda note: note[0]))
+
+
+def names_of(node: ast.stmt) -> list[str]:
+    if isinstance(node, (ast.FunctionDef, ast.ClassDef)):
+        return [node.name]
+    if isinstance(node, ast.Assign):
+        return [t.id for t in node.targets if isinstance(t, ast.Name)]
+    if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+        return [node.target.id]
+    return []
 
 
 def file_rows(p: Pattern) -> list[tuple[str, str]]:
@@ -141,6 +172,10 @@ def bullets(items) -> str:
 
 def write_readme(p: Pattern, output: str) -> None:
     numbered = "\n".join(f"{n}. {s}" for n, s in enumerate(p.steps, start=1))
+    deep = DEEP[p.package]
+    theory = "\n\n".join(f"**{title}.** {text}" for title, text in deep.theory)
+    terms = "\n".join(f"| {term} | {meaning} |" for term, meaning in deep.terms)
+    numbered_run = "\n".join(f"{n}. {s}" for n, s in enumerate(deep.run, start=1))
     files = "\n".join(f"| `{name}` | {about} |" for name, about in file_rows(p))
     text = f"""# {p.name}
 
@@ -164,6 +199,18 @@ def write_readme(p: Pattern, output: str) -> None:
 
 {bullets(p.avoid)}
 
+## The theory
+
+{theory}
+
+**Cost and time.** {deep.cost}
+
+**Compared with its neighbours.** {deep.neighbours}
+
+| Term | Meaning |
+|---|---|
+{terms}
+
 ## Case study
 
 **In one line:** {p.example}
@@ -179,6 +226,8 @@ Common mistakes to avoid:
 {bullets(p.mistakes)}
 
 ## Run it
+
+The [PDF]({quote(pdf_name(p))}) explains the code line by line.
 
 First do the one-time setup in the [main README](../README.md#quick-start). Then, from this directory:
 
@@ -210,6 +259,14 @@ pytest .
 Offline replies come from `{p.package}/offline.py`. They prove the control flow, not the quality of the
 model. Claude's wording and sometimes its path will differ in live mode.
 
+What happens in this run:
+
+{numbered_run}
+
+## Try it yourself
+
+{bullets(deep.exercises)}
+
 All people, companies, amounts and policies here are fictional.
 """
     (ROOT / p.folder / "README.md").write_text(text, encoding="utf-8")
@@ -225,7 +282,7 @@ def write_main_readme() -> None:
 
 18 agentic AI workflows, each as a small, tested Python program built around a banking or telecom case study.
 
-**[Read the full guide (PDF)](docs/{quote(GUIDE.name)})**: every workflow explained, with the complete comparison table.
+**[Read the full guide (PDF)](docs/{quote(GUIDE.name)})**: the theory behind every workflow, the code explained line by line, and the complete comparison table.
 
 ## Quick start
 
@@ -348,6 +405,8 @@ S = {
     "row": style("row", 10, 13),
     "rowb": style("rowb", 10, 13, fontName=BOLD),
     "code": style("code", 8, 10.4, fontName=MONO),
+    "small": style("small", 7.4, 9.6, fontName=MONO, textColor=MUTED),
+    "h3": style("h3", 11.5, 15, fontName=BOLD, spaceBefore=5, spaceAfter=2),
 }
 
 
@@ -391,6 +450,32 @@ def wrap_code(text: str, limit: int) -> str:
     return "\n".join(out)
 
 
+def explain(folder: Path, snippet: Snippet, width: float, label: str) -> list:
+    """One piece of code with real line numbers, followed by an explanation of its key lines."""
+    listing = read_listing(folder, snippet)
+    noted = {number for number, _, _ in listing.notes}
+    rows = []
+    for number, line in listing.lines:
+        colour = "#1F5FA8" if number in noted else "#9AA5B1"
+        for i, part in enumerate(wrap_code(line, 92).split("\n") or [""]):
+            mark = f'<font color="{colour}">{number}</font>' if i == 0 else ""
+            rows.append([P(mark, "code"), Preformatted(part or " ", S["code"])])
+    code = Table(rows, colWidths=[11 * mm, width - 11 * mm], style=TableStyle([
+        ("BACKGROUND", (0, 0), (-1, -1), PANEL), ("TOPPADDING", (0, 0), (-1, -1), 0),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 0), ("LEFTPADDING", (0, 0), (-1, -1), 5),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 2), ("TOPPADDING", (0, 0), (-1, 0), 5),
+        ("BOTTOMPADDING", (0, -1), (-1, -1), 6), ("VALIGN", (0, 0), (-1, -1), "TOP")]))
+    notes = [[P("Line", "head"), P("Code", "head"), P("What it does and why", "head")]]
+    for number, line, text in listing.notes:
+        short = line if len(line) <= 60 else line[:57].rstrip() + "..."
+        notes.append([P(str(number), "rowb"), P(escape(short), "small"), P(escape(text), "row")])
+    title = [P(f"{escape(snippet.target)} <font size='9.5' color='#5A6675'>in {escape(label)}</font>", "h3"),
+             P(escape(snippet.intro))]
+    height = len(rows) * 10.4 + 60
+    lead = [KeepTogether([*title, code])] if height < 560 else [CondPageBreak(70 * mm), *title, code]
+    return [*lead, Spacer(1, 5), grid(notes, [12 * mm, 58 * mm, width - 70 * mm]), Spacer(1, 7)]
+
+
 def grid(rows, widths, header=True, valign="TOP", extra=()):
     commands = [("VALIGN", (0, 0), (-1, -1), valign), ("LINEBELOW", (0, 0), (-1, -1), 0.5, RULE),
                 ("LEFTPADDING", (0, 0), (-1, -1), 5), ("RIGHTPADDING", (0, 0), (-1, -1), 5),
@@ -428,6 +513,7 @@ class Guide(BaseDocTemplate):
             self.canv.bookmarkPage(key)
             self.canv.addOutlineEntry(flowable.getPlainText(), key, level=0)
             self.starts[key] = self.page
+            self.notify("TOCEntry", (0, flowable.getPlainText(), self.page, key))
 
 
 def heading(text: str, key: str) -> Paragraph:
@@ -471,9 +557,14 @@ def pattern_pages(p: Pattern, output: str, width: float) -> list:
     shown = lines[:26]
     if len(lines) > 26:
         shown.append("... (the full output is in the README)")
-    code = lambda text: panel(Preformatted(wrap_code(text, 98), S["code"]), width)  # noqa: E731
+    output_panel = panel(Preformatted(wrap_code("\n".join(shown), 98), S["code"]), width)
     files = [[P("File", "head"), P("Purpose", "head")]] + [
         [P(escape(n), "row"), P(escape(a), "row")] for n, a in file_rows(p)]
+    deep = DEEP[p.package]
+    terms = [[P("Term", "head"), P("Meaning", "head")]] + [
+        [P(escape(t), "rowb"), P(escape(m), "row")] for t, m in deep.terms]
+    package = ROOT / p.folder / p.package
+    code_pages = [part for s in deep.snippets for part in explain(package, s, width, f"{p.package}/{s.file}")]
     return [
         PageBreak(),
         P(escape(p.category), "note"), heading(p.name, p.package), P(escape(p.idea), "lead"),
@@ -481,15 +572,80 @@ def pattern_pages(p: Pattern, output: str, width: float) -> list:
         P(LEGEND, "note"),
         KeepTogether([P("How it works", "h2"), points(p.steps, numbered=True)]),
         Spacer(1, 6), compare,
-        KeepTogether([P("Example in words", "h2"), P(escape(p.example))]),
-        KeepTogether([P("Case study", "h2"), P(escape(p.case))]),
+        CondPageBreak(50 * mm), P("The theory", "h2"),
+        *[KeepTogether([P(escape(title), "h3"), P(escape(text))]) for title, text in deep.theory],
+        KeepTogether([P("Cost and time", "h3"), P(escape(deep.cost))]),
+        KeepTogether([P("Compared with its neighbours", "h3"), P(escape(deep.neighbours))]),
+        KeepTogether([P("Key terms", "h2"), grid(terms, [48 * mm, width - 48 * mm])]), Spacer(1, 4),
+        KeepTogether([P("Case study", "h2"), P("<b>In one line:</b> " + escape(p.example)), P(escape(p.case))]),
         KeepTogether([P("Design decisions", "h2"), points(p.design)]),
         KeepTogether([P("Common mistakes", "h2"), points(p.mistakes)]),
-        KeepTogether([P(f"Key code, from {p.package}/{p.excerpt[0]}", "h2"), code(excerpt(p))]),
-        KeepTogether([P("Program output in offline mode", "h2"), code("\n".join(shown))]),
+        CondPageBreak(90 * mm), P("The code explained", "h2"),
+        P("The line numbers are those of the real file, so you can follow along in your editor. Blue numbers are "
+          "explained below the code.", "note"),
+        *code_pages,
+        KeepTogether([P("Program output in offline mode", "h2"), output_panel]),
+        KeepTogether([P("What happened in this run", "h2"), points(deep.run, numbered=True)]),
+        KeepTogether([P("Try it yourself", "h2"), points(deep.exercises)]),
         KeepTogether([P("Executable code", "h2"), P(url(link(p), link(p))),
                       P(f'Run it: <font name="{MONO}" size="9">python main.py</font> in this directory.'),
                       grid(files, [70 * mm, width - 70 * mm])]),
+        *([KeepTogether([P("Read more", "h2"), *[P(url(PAPERS[k][1], PAPERS[k][0])) for k in deep.papers]])]
+          if deep.papers else []),
+    ]
+
+
+def contents_page() -> list:
+    toc = TableOfContents()
+    toc.levelStyles = [style("toc", 11.5, 17.5)]
+    toc.dotsMinLevel = 0
+    return [PageBreak(), P("Contents", "h1"), Spacer(1, 4), toc]
+
+
+def foundation_pages(width: float) -> list:
+    rate = [[P(t, "head") for t in ("Steps in a row", "All right, if each step is right 95% of the time",
+                                    "All right, if each step is right 99% of the time")]]
+    rate += [[P(str(n), "rowb"), P(f"{0.95 ** n:.0%}", "row"), P(f"{0.99 ** n:.0%}", "row")] for n in (1, 3, 5, 10, 20)]
+    java = [[P("Python in this repository", "head"), P("Meaning", "head"), P("In Java", "head")]]
+    java += [[P(escape(a), "small"), P(escape(b), "row"), P(escape(c), "row")] for a, b, c in PYTHON_FOR_JAVA]
+    parts = [PageBreak(), heading("Foundations: the ideas behind every workflow", "foundations")]
+    for title, paragraphs in FOUNDATIONS:
+        parts.append(KeepTogether([P(escape(title), "h2"), *[P(escape(t)) for t in paragraphs]]))
+    parts += [
+        KeepTogether([
+            P("Why errors add up", "h2"),
+            P("When every step depends on the one before, the chances multiply. The table assumes that mistakes are "
+              "independent of each other. Real ones often are not, but the direction is the same: long chains need checks."),
+            grid(rate, [32 * mm, (width - 32 * mm) / 2, (width - 32 * mm) / 2])]),
+        KeepTogether([
+            P("Time and cost", "h2"),
+            points(["Calls in sequence: the total time is the sum of all calls.",
+                    "Calls in parallel: the total time is about that of the slowest call.",
+                    "Cost is the same in both cases, because it depends on tokens and not on time.",
+                    "In a loop, the prompt usually grows with each turn, so later turns cost more."])]),
+        PageBreak(), heading("Reading the Python code", "python"),
+        P("You need only a small part of Python to read these examples. This table shows the parts that appear most, "
+          "with the closest match in Java."),
+        grid(java, [66 * mm, width - 120 * mm, 54 * mm]),
+        KeepTogether([
+            P("Where to start in each example", "h2"),
+            points(["Run python main.py and read the output.",
+                    "Open workflow.py and find the main method, usually called run, ask or handle. Read it from top to bottom.",
+                    "Look at models.py to see the data that moves between the steps.",
+                    "Read the tests. Each test name states one promise that the code keeps.",
+                    "Leave offline.py for last. It only simulates the model."], numbered=True)]),
+    ]
+    return parts
+
+
+def library_pages(width: float) -> list:
+    folder = ROOT / "shared" / "agentkit"
+    return [
+        PageBreak(), heading("The shared library: agentkit", "library"),
+        P("All 18 examples use the same small library in shared/agentkit. It holds what they have in common, so each "
+          "example contains only its own workflow. You can read the examples without it. Come back here when you want "
+          "to know what happens behind a call such as self.llm.json."),
+        *[part for s in SHARED for part in explain(folder, s, width, f"agentkit/{s.file}")],
     ]
 
 
@@ -538,6 +694,7 @@ def front(width: float) -> list:
         P("Where the code is", "h2"),
         P(f"{url(REPO_URL, REPO_URL)}<br/>Each workflow has its own directory with a runnable case study, tests, "
           "a README and its own PDF."),
+        *contents_page(),
         PageBreak(), heading("Choose a workflow", "choose"), grid(chooser, [105 * mm, width - 105 * mm]),
     ]
 
@@ -580,20 +737,20 @@ def back(width: float) -> list:
                 "GitHub does not allow spaces in a repository name, so Work FLow Examples becomes Work-FLow-Examples."]),
         CondPageBreak(60 * mm), P("References", "h2"),
         P("The definitions of the first five workflows follow Anthropic's article. The case studies and code are original."),
-        *[P(url(target, name), "body") for name, target in refs],
+        *[P(url(target, name), "body") for name, target in [*refs, *(PAPERS[k] for k in PAPERS if k != "agents")]],
     ]
 
 
 def build_pdf(outputs: dict[str, str], images: Path) -> None:
     doc = Guide(GUIDE)
-    story = front(doc.body_width) + big_table(images) + [NextPageTemplate("tall")]
+    story = front(doc.body_width) + big_table(images) + [NextPageTemplate("tall")] + foundation_pages(doc.body_width)
     for p in PATTERNS:
         story += pattern_pages(p, outputs[p.package], doc.body_width)
-    doc.build(story + back(doc.body_width))
+    doc.multiBuild(story + library_pages(doc.body_width) + back(doc.body_width))
 
     # Give each directory its own pages of the same document.
     reader = PdfReader(str(GUIDE))
-    order = [*(p.package for p in PATTERNS), "run"]
+    order = [*(p.package for p in PATTERNS), "library"]
     for p, following in zip(PATTERNS, order[1:], strict=True):
         writer = PdfWriter()
         for number in range(doc.starts[p.package] - 1, doc.starts[following] - 1):

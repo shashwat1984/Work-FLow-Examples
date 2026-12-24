@@ -27,6 +27,28 @@ Do the same small task on every document in parallel, then combine the results i
 - Meaning depends on links between documents.
 - You only need the few most relevant documents: use RAG.
 
+## The theory
+
+**An old idea that fits well.** Google described MapReduce in 2004 for processing data on thousands of machines. A map function handles each item alone. A reduce function combines all results that share a key. Because items do not depend on each other, the work can be spread out. The same shape suits model calls, where the limit is not the number of machines but the size of the prompt.
+
+**Full coverage.** RAG reads the few best matches. Map-reduce reads everything. For 'what did customers complain about?' you need everything, because the rare and serious complaint is exactly the one that a search or a sample would miss.
+
+**Reducing in stages.** A thousand issues do not fit in one prompt. So combine them in groups of five, then combine the results in groups of five, and so on. Each round makes the list about five times shorter. The number of rounds grows very slowly, even when the data grows quickly.
+
+**Built for failure.** With a thousand calls, some will fail. A good job retries, continues without the failed item, reports it and can restart without repeating finished work.
+
+**Cost and time.** Calls: one per document, roughly one per five issues, and one report. The map step dominates, so it uses the cheapest model.
+
+**Compared with its neighbours.** Parallelization has a few different jobs. Map-reduce has one job repeated many times, plus grouping.
+
+| Term | Meaning |
+|---|---|
+| Map | Apply the same function to each item. |
+| Shuffle | Group the results by key. Here the key is the theme. |
+| Reduce | Combine a group into one result. |
+| Checkpoint | Saved progress that a restart can use. |
+| Batch size | How many items one reduce call combines. |
+
 ## Case study
 
 **In one line:** Complaints are classified one by one, grouped by theme and summarised for management.
@@ -46,6 +68,8 @@ Common mistakes to avoid:
 - Using a strong model for the map step, where volume makes it expensive.
 
 ## Run it
+
+The [PDF](Map-Reduce.pdf) explains the code line by line.
 
 First do the one-time setup in the [main README](../README.md#quick-start). Then, from this directory:
 
@@ -70,7 +94,7 @@ pytest .
 | `map_reduce/offline.py` | Simulated model replies used when there is no API key |
 | `map_reduce/workflow.py` | The workflow itself: start reading here |
 | `data/` | Fictional sample data |
-| `tests/test_map_reduce.py` | 5 tests, including failure cases |
+| `tests/test_map_reduce.py` | 6 tests, including failure cases |
 
 ## Output in offline mode
 
@@ -93,5 +117,17 @@ Model calls: 24
 
 Offline replies come from `map_reduce/offline.py`. They prove the control flow, not the quality of the
 model. Claude's wording and sometimes its path will differ in live mode.
+
+What happens in this run:
+
+1. Sixteen map calls classify sixteen complaints.
+2. Code groups them: seven billing errors, three app failures, three delivery delays, two about service and one other.
+3. Billing has seven issues, which is more than one batch. It needs two calls and a third to combine them. Each other theme needs one.
+4. The report names the largest theme and also the most severe one. They are different, which a simple count would hide.
+
+## Try it yourself
+
+- Run python main.py --checkpoint done.jsonl twice. How many map calls does the second run make?
+- Set batch_size to 2 and work out the number of reduce calls for billing before you run it.
 
 All people, companies, amounts and policies here are fictional.

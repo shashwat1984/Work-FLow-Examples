@@ -27,6 +27,28 @@ Find the most relevant passages first, then answer using only those passages, wi
 - The answer is a number in a database: use Tool Calling.
 - The question needs several linked searches: use Agentic RAG.
 
+## The theory
+
+**Open-book answers.** A model knows what was in its training data. It does not know your bank's fee table, and it may answer anyway. RAG turns the task into an open-book exam: find the right page first, then answer from it. The name comes from the 2020 paper by Lewis and colleagues.
+
+**Two kinds of search.** Keyword search (BM25) scores documents by shared words, and gives rare words more weight. It is excellent for product names and codes. Vector search turns text into numbers so that similar texts are close together, which helps when the wording differs. Each fails where the other is strong, so many systems use both.
+
+**Merging rankings.** The two methods give scores on different scales, so the scores cannot be added. Reciprocal rank fusion uses only positions: each list gives a document 1 / (60 + position) points. A document near the top of both lists wins.
+
+**Grounding.** The prompt says 'answer only from these passages', but a prompt is a request, not a guarantee. This code also checks that every cited source was really retrieved. That proves the source is real. It does not prove that the sentence matches the source, which needs evaluation.
+
+**Cost and time.** Calls: one, or none when nothing relevant is found. Most of the cost is the passages in the prompt.
+
+**Compared with its neighbours.** Agentic RAG searches several times. Query Transformation improves the search. Tool Calling suits exact data in a database.
+
+| Term | Meaning |
+|---|---|
+| Chunk | A piece of a document that is searched and quoted as one unit. |
+| Embedding | A list of numbers that represents a text, so that texts can be compared. |
+| Hybrid search | Keyword and vector search together. |
+| Top k | How many passages are given to the model. |
+| Hallucination | A confident statement with no support in the source. |
+
 ## Case study
 
 **In one line:** A customer asks about overseas card charges and gets the answer with the policy section it came from.
@@ -46,6 +68,8 @@ Common mistakes to avoid:
 - Always answering, even when nothing relevant was found.
 
 ## Run it
+
+The [PDF](RAG-Workflow.pdf) explains the code line by line.
 
 First do the one-time setup in the [main README](../README.md#quick-start). Then, from this directory:
 
@@ -103,5 +127,17 @@ Model calls: 3
 
 Offline replies come from `rag/offline.py`. They prove the control flow, not the quality of the
 model. Claude's wording and sometimes its path will differ in live mode.
+
+What happens in this run:
+
+1. The program indexes seven passages from three policy files.
+2. 'Charges for my card overseas': the policy says 'international' and 'fee'. The synonym list connects the words, and the answer is 1.5%.
+3. 'How many days to dispute': answered with 120 days and the ID of the source section.
+4. 'Can I open a fixed deposit': nothing in the card policies is close enough, so the assistant says so without a model call.
+
+## Try it yourself
+
+- Add your own policy file to data/policies and ask a question about it. Every '## ' heading becomes one passage.
+- Set min_similarity to 0. What happens to the fixed deposit question?
 
 All people, companies, amounts and policies here are fictional.
